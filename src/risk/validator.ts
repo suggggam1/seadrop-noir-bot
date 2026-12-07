@@ -3,10 +3,7 @@ import { checkGoPlus } from './goplusCheck';
 import { logger } from '../utils/logger';
 import type { Address } from 'viem';
 
-export async function validateMint(
-  contractAddress: Address,
-  telegramId: string
-): Promise<string | null> {
+export async function validateMint(contractAddress: Address): Promise<string | null> {
   logger.info(`[VALIDATOR] Running validation for contract ${contractAddress}`);
 
   // Check 1: Local blacklist
