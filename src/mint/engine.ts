@@ -29,7 +29,7 @@ export interface WalletRange {
 }
 
 export interface MintJobInput {
-  telegramId: string;
+  operatorId: string;
   url: string;
   jobId: string; // jobId created by mintCommand before queuing
   forceMaxQuantity?: boolean; // if true, mint up to maxTotalMintableByWallet
@@ -67,8 +67,8 @@ async function executeSingleWalletMint(
   walletIndex: number | null,
   onStatusUpdate?: (jobId: string, message: string) => Promise<void>
 ): Promise<Omit<MintEngineResult, 'jobId' | 'collectionName'>> {
-  const { telegramId, jobId } = input;
-  const userSettings = getUserSettings(telegramId, {
+  const { operatorId, jobId } = input;
+  const userSettings = getUserSettings(operatorId, {
     max_mint_price_eth: config.mint.defaultMaxMintPriceEth,
     max_gas_eth: config.mint.defaultMaxGasEth,
     quantity: config.mint.defaultQuantity,
@@ -537,14 +537,14 @@ export async function runMintJob(
   input: MintJobInput,
   onStatusUpdate?: (jobId: string, message: string) => Promise<void>
 ): Promise<MintEngineResult> {
-  const { telegramId, url, jobId } = input;
+  const { operatorId, url, jobId } = input;
 
-  logger.info(`[ENGINE] Starting mint job ${jobId} for user ${telegramId}`);
-  logAction(telegramId, 'MINT_START', { jobId, url });
+  logger.info(`[ENGINE] Starting mint job ${jobId} for user ${operatorId}`);
+  logAction(operatorId, 'MINT_START', { jobId, url });
 
   const fail = async (reason: string): Promise<MintEngineResult> => {
     updateJobStatus(jobId, 'FAILED', { error_message: reason });
-    logAction(telegramId, 'MINT_FAILED', { jobId, reason });
+    logAction(operatorId, 'MINT_FAILED', { jobId, reason });
     logger.warn(`[ENGINE] Job ${jobId} failed: ${reason}`);
     return { jobId, status: 'FAILED', errorMessage: reason };
   };
@@ -580,7 +580,7 @@ export async function runMintJob(
     });
 
     // Step 3: Risk validation (blacklist, etherscan, age, goplus)
-    const validationError = await validateMint(contractAddress, telegramId);
+    const validationError = await validateMint(contractAddress, operatorId);
     if (validationError) {
       return fail(validationError);
     }
@@ -675,7 +675,7 @@ export async function runMintJob(
           tx_hash: firstSuccess?.txHash,
           token_ids: walletResults.flatMap(r => r.tokenIds ?? []),
         });
-        logAction(telegramId, 'MINT_CONFIRMED', { jobId, walletResults });
+        logAction(operatorId, 'MINT_CONFIRMED', { jobId, walletResults });
         return {
           jobId,
           status: 'CONFIRMED',
@@ -718,7 +718,7 @@ export async function runMintJob(
         token_ids: result.tokenIds,
         gas_used_eth: result.gasUsedEth,
       });
-      logAction(telegramId, 'MINT_CONFIRMED', { jobId, txHash: result.txHash });
+      logAction(operatorId, 'MINT_CONFIRMED', { jobId, txHash: result.txHash });
       return {
         jobId,
         status: 'CONFIRMED',
