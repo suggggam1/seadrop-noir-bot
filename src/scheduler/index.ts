@@ -14,7 +14,7 @@ async function checkAndExecuteScheduledMints(): Promise<void> {
       try {
         const jobId = uuidv4();
         await addMintJob({
-          telegramId: CLI_OPERATOR_ID, url: scheduled.url, jobId,
+          operatorId: CLI_OPERATOR_ID, url: scheduled.url, jobId,
           forceMaxQuantity: scheduled.force_max_quantity === 1,
           walletRange: scheduled.wallet_from && scheduled.wallet_to ? { from: scheduled.wallet_from, to: scheduled.wallet_to } : undefined,
         }, jobId);
