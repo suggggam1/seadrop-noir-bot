@@ -1,4 +1,5 @@
-import { createInterface, type Interface as ReadlineInterface } from 'readline/promises';
+import { createInterface } from 'readline/promises';
+type ReadlineInterface = ReturnType<typeof createInterface>;
 import { stdin, stdout } from 'process';
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
