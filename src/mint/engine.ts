@@ -539,7 +539,10 @@ export async function runMintJob(
 ): Promise<MintEngineResult> {
   const { operatorId, url, jobId } = input;
 
-  logger.info(`[ENGINE] Starting mint job ${jobId} for user ${operatorId}`);
+  logger.info(`[ENGINE] Starting mint job ${jobId} for operator ${operatorId}`);
+  // Mark the job active before the first async operation so cancel/panic only
+  // affects work that is still waiting in the queue.
+  updateJobStatus(jobId, 'PROCESSING');
   logAction(operatorId, 'MINT_START', { jobId, url });
 
   const fail = async (reason: string): Promise<MintEngineResult> => {
@@ -574,7 +577,7 @@ export async function runMintJob(
       return fail(`Invalid contract address: ${collection.contractAddress}`);
     }
 
-    updateJobStatus(jobId, 'PENDING', {
+    updateJobStatus(jobId, 'PROCESSING', {
       collection_name: collection.collectionName,
       contract_address: contractAddress,
     });
