@@ -112,6 +112,7 @@ function parseWalletRange(fromArg?: string, toArg?: string): { from: number; to:
 
 async function promptForMint(url: string, range: { from: number; to: number } | undefined, forceMax: boolean, rl: ReadlineInterface): Promise<void> {
   if (!url) throw new Error('Usage: mint <opensea_url> [wallet_from] [wallet_to]');
+  if (walletPool.getWalletCount() === 0) throw new Error('No wallets configured. Add WALLET_1_KEY to .env.');
   parseOpenSeaUrl(url);
   if (config.mint.dryRunMode) {
     console.log('DRY_RUN_MODE=true — live mint is disabled. Running simulation only.');
@@ -477,7 +478,7 @@ async function runCommand(args: string[], rl: ReadlineInterface): Promise<boolea
 async function main(): Promise<void> {
   logger.info('[MAIN] Starting SeaDrop Noir CLI...');
   walletPool.init();
-  if (walletPool.getWalletCount() === 0) throw new Error('No wallets loaded. Add WALLET_1_KEY to .env.');
+  if (walletPool.getWalletCount() === 0) logger.warn('[WALLET] No wallets loaded yet. Add WALLET_1_KEY to .env before minting.');
 
   getOrCreateUser(CLI_OPERATOR_ID, 'CLI');
   await checkClockDrift();
