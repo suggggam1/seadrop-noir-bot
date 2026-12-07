@@ -50,7 +50,7 @@ function extractRevertReason(err: unknown): string {
  * Run the full mint pipeline as a simulation.
  * Never broadcasts a transaction and never mutates wallet pool state.
  */
-export async function runDryRun(telegramId: string, url: string): Promise<DryRunResult> {
+export async function runDryRun(operatorId: string, url: string): Promise<DryRunResult> {
   const checks: DryRunCheck[] = [];
   const result: DryRunResult = {
     ok: false,
@@ -60,9 +60,9 @@ export async function runDryRun(telegramId: string, url: string): Promise<DryRun
     simulationSuccess: false,
   };
 
-  logger.info(`[DRY_RUN] Starting dry-run for user ${telegramId}: ${url}`);
+  logger.info(`[DRY_RUN] Starting dry-run for user ${operatorId}: ${url}`);
 
-  const userSettings = getUserSettings(telegramId, {
+  const userSettings = getUserSettings(operatorId, {
     max_mint_price_eth: config.mint.defaultMaxMintPriceEth,
     max_gas_eth: config.mint.defaultMaxGasEth,
     quantity: config.mint.defaultQuantity,
@@ -101,7 +101,7 @@ export async function runDryRun(telegramId: string, url: string): Promise<DryRun
   }
 
   // Step 3: Risk validation (blacklist + GoPlus)
-  const validationError = await validateMint(contractAddress, telegramId);
+  const validationError = await validateMint(contractAddress);
   checks.push({
     name: 'Risk validation (blacklist + GoPlus)',
     passed: validationError === null,
