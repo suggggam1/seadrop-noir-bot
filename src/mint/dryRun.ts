@@ -101,7 +101,7 @@ export async function runDryRun(operatorId: string, url: string): Promise<DryRun
   }
 
   // Step 3: Risk validation (blacklist + GoPlus)
-  const validationError = await validateMint(contractAddress, operatorId);
+  const validationError = await validateMint(contractAddress);
   checks.push({
     name: 'Risk validation (blacklist + GoPlus)',
     passed: validationError === null,
