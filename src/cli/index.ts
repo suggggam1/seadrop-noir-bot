@@ -1,5 +1,4 @@
 import { createInterface } from 'readline/promises';
-type ReadlineInterface = ReturnType<typeof createInterface>;
 import { stdin, stdout } from 'process';
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
@@ -27,6 +26,8 @@ import { startBalanceChecker, stopBalanceChecker } from '../wallet/balanceChecke
 import { initWorker } from '../queue/mintWorker';
 import { checkClockDrift } from '../utils/clockCheck';
 import { isChainKey } from '../chains';
+
+type ReadlineInterface = ReturnType<typeof createInterface>;
 
 const CLI_OPERATOR_ID = 'cli';
 const DEFAULTS = {
