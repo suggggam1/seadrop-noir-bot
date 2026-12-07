@@ -15,9 +15,9 @@ export async function initQueue(): Promise<void> {
   logger.info(`[QUEUE] p-queue initialized (concurrency: ${config.mint.queueConcurrency})`);
 }
 export async function addMintJob(input: Omit<MintJobInput, 'jobId'> & { jobId: string }, jobId: string): Promise<string> {
-  logger.info(`[QUEUE] Adding mint job ${jobId} for operator ${input.telegramId}`);
+  logger.info(`[QUEUE] Adding mint job ${jobId} for operator ${input.operatorId}`);
   try {
-    createJob({ id: jobId, telegram_id: input.telegramId, collection_name: input.url, quantity: input.forceMaxQuantity ? 999 : 1 });
+    createJob({ id: jobId, telegram_id: input.operatorId, collection_name: input.url, quantity: input.forceMaxQuantity ? 999 : 1 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (!msg.includes('UNIQUE constraint failed')) throw err;
@@ -26,7 +26,7 @@ export async function addMintJob(input: Omit<MintJobInput, 'jobId'> & { jobId: s
   pQueue.add(async () => {
     try {
       const result = await runMintJob({ ...input, jobId });
-      if (notifyCallback) await notifyCallback(input.telegramId, result);
+      if (notifyCallback) await notifyCallback(input.operatorId, result);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       logger.error(`[QUEUE] Unhandled mint job ${jobId}: ${message}`);
