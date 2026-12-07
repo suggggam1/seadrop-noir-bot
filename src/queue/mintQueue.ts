@@ -6,81 +6,46 @@ import { runMintJob } from '../mint/engine';
 import type { MintJobInput, MintEngineResult } from '../mint/engine';
 
 const pQueue = new PQueue({ concurrency: config.mint.queueConcurrency });
+let notifyCallback: ((operatorId: string, result: MintEngineResult) => Promise<void>) | null = null;
 
-let notifyCallback: ((telegramId: string, result: MintEngineResult) => Promise<void>) | null = null;
-
-export function setNotifyCallback(
-  cb: (telegramId: string, result: MintEngineResult) => Promise<void>
-): void {
+export function setNotifyCallback(cb: (operatorId: string, result: MintEngineResult) => Promise<void>): void {
   notifyCallback = cb;
 }
-
 export async function initQueue(): Promise<void> {
   logger.info(`[QUEUE] p-queue initialized (concurrency: ${config.mint.queueConcurrency})`);
 }
-
-export async function addMintJob(
-  input: Omit<MintJobInput, 'jobId'> & { jobId: string },
-  jobId: string
-): Promise<string> {
-  logger.info(`[QUEUE] Adding mint job ${jobId} for user ${input.telegramId}`);
-
-  // Create job record in database unless command already created it.
+export async function addMintJob(input: Omit<MintJobInput, 'jobId'> & { jobId: string }, jobId: string): Promise<string> {
+  logger.info(`[QUEUE] Adding mint job ${jobId} for operator ${input.telegramId}`);
   try {
-    createJob({
-      id: jobId,
-      telegram_id: input.telegramId,
-      collection_name: input.url,
-      quantity: input.forceMaxQuantity ? 999 : 1,
-    });
+    createJob({ id: jobId, telegram_id: input.telegramId, collection_name: input.url, quantity: input.forceMaxQuantity ? 999 : 1 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (!msg.includes('UNIQUE constraint failed')) throw err;
     logger.warn(`[QUEUE] Job ${jobId} already exists in DB, continuing with queue execution`);
   }
-
   pQueue.add(async () => {
     try {
       const result = await runMintJob({ ...input, jobId });
-      if (notifyCallback) {
-        await notifyCallback(input.telegramId, result);
-      }
+      if (notifyCallback) await notifyCallback(input.telegramId, result);
     } catch (err) {
-      logger.error(
-        `[QUEUE] Unhandled error in mint job ${jobId}: ${err instanceof Error ? err.message : 'unknown'}`
-      );
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error(`[QUEUE] Unhandled mint job ${jobId}: ${message}`);
+      updateJobStatus(jobId, 'FAILED', { error_message: message });
     }
-  }).catch((err: unknown) => {
-    logger.error(
-      `[QUEUE] Failed to add job to queue: ${err instanceof Error ? err.message : 'unknown'}`
-    );
-  });
-
+  }).catch((err: unknown) => logger.error(`[QUEUE] Failed to enqueue job: ${err instanceof Error ? err.message : String(err)}`));
   return jobId;
 }
-
-export function getQueueStats(): { pending: number; active: number } {
-  return {
-    pending: pQueue.size,
-    active: pQueue.pending,
-  };
-}
-
-export async function cancelMintJob(jobId: string, telegramId: string): Promise<boolean> {
+export function getQueueStats(): { pending: number; active: number } { return { pending: pQueue.size, active: pQueue.pending }; }
+export async function cancelMintJob(jobId: string, operatorId: string): Promise<boolean> {
   const job = getJob(jobId);
-  if (!job || job.telegram_id !== telegramId) return false;
-  if (job.status !== 'PENDING') return false;
+  if (!job || job.telegram_id !== operatorId || job.status !== 'PENDING') return false;
   updateJobStatus(jobId, 'CANCELLED');
-  logger.info(`[QUEUE] Job ${jobId} cancelled by user ${telegramId}`);
+  logger.info(`[QUEUE] Job ${jobId} cancelled by ${operatorId}`);
   return true;
 }
-
-
 export function panicQueue(): number {
   const pending = pQueue.size;
-  pQueue.pause();
-  pQueue.clear();
-  pQueue.start();
-  logger.warn(`[QUEUE] Panic queue clear invoked, cleared ${pending} pending task(s)`);
+  pQueue.pause(); pQueue.clear(); pQueue.start();
+  logger.warn(`[QUEUE] Panic cleared ${pending} queued task(s)`);
   return pending;
 }
