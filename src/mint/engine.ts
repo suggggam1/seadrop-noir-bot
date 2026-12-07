@@ -583,7 +583,7 @@ export async function runMintJob(
     });
 
     // Step 3: Risk validation (blacklist, etherscan, age, goplus)
-    const validationError = await validateMint(contractAddress, operatorId);
+    const validationError = await validateMint(contractAddress);
     if (validationError) {
       return fail(validationError);
     }
