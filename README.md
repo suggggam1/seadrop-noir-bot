@@ -72,7 +72,14 @@ npm start -- history 20
 npm start -- cancel <job-id>
 npm start -- panic
 npm start -- reload-wallets
+
+# Contract risk blacklist
+npm start -- blacklist 0x0123456789012345678901234567890123456789 suspected-scam
+npm start -- blacklist-list
+npm start -- unblacklist 0x0123456789012345678901234567890123456789
 ~~~
+
+Add or edit burner wallet entries in .env using WALLET_1_KEY through WALLET_100_KEY, then run reload-wallets to load the updated wallet pool. Use burner wallets only.
 
 panic clears queued work. It cannot reverse or stop a transaction already broadcast to the network.
 
