@@ -17,6 +17,7 @@ import { benchmarkAndRank, rebuildRpcClient, getRankedUrls } from '../rpc/client
 import { addProxy, removeProxy, clearProxies, getProxies, setProxyEnabled } from '../db/proxies';
 import { checkAllProxies, clearAgentCache, proxyPoolActive } from '../rpc/proxyPool';
 import { logAction } from '../db/auditLogs';
+import { addToBlacklist, getAllBlacklisted, removeFromBlacklist } from '../db/blacklist';
 import { logger } from '../utils/logger';
 import { getOpenSeaKeyMeta, persistOpenSeaApiKey, verifyOpenSeaKey, OPENSEA_KEY_SETTING } from '../mint/openseaAuth';
 import { deleteAppSetting } from '../db/appSettings';
@@ -460,6 +461,28 @@ async function runCommand(args: string[], rl: ReadlineInterface): Promise<boolea
       fs.writeFileSync(envPath, data, { mode: 0o600 });
       fs.chmodSync(envPath, 0o600);
       console.log('MINT_CHAIN set to ' + chain + '. Restart CLI to activate the new network.');
+      break;
+    }
+    case 'blacklist': {
+      const contract = values[0]?.toLowerCase();
+      if (!contract || !/^0x[a-f0-9]{40}$/.test(contract)) throw new Error('Usage: blacklist <contract-address> [reason]');
+      addToBlacklist(contract, values.slice(1).join(' ') || 'Manually blacklisted', actor);
+      logAction(actor, 'BLACKLIST_ADD', { contract: contract });
+      console.log('Contract added to blacklist: ' + contract);
+      break;
+    }
+    case 'unblacklist': {
+      const contract = values[0]?.toLowerCase();
+      if (!contract || !/^0x[a-f0-9]{40}$/.test(contract)) throw new Error('Usage: unblacklist <contract-address>');
+      const removed = removeFromBlacklist(contract);
+      logAction(actor, 'BLACKLIST_REMOVE', { contract: contract, removed: removed });
+      console.log(removed ? 'Contract removed from blacklist: ' + contract : 'Contract was not in the blacklist.');
+      break;
+    }
+    case 'blacklist-list': {
+      const entries = getAllBlacklisted();
+      if (!entries.length) console.log('Contract blacklist is empty.');
+      entries.forEach((entry) => console.log(entry.contract_address + ' | ' + (entry.reason ?? 'No reason') + ' | added by ' + (entry.added_by ?? 'unknown') + ' | ' + entry.created_at));
       break;
     }
     case 'reload-wallets':
