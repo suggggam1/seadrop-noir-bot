@@ -36,6 +36,10 @@ export async function addMintJob(input: Omit<MintJobInput, 'jobId'> & { jobId: s
   return jobId;
 }
 export function getQueueStats(): { pending: number; active: number } { return { pending: pQueue.size, active: pQueue.pending }; }
+/** Wait until every queued mint job has completed. */
+export async function waitForQueueIdle(): Promise<void> {
+  await pQueue.onIdle();
+}
 export async function cancelMintJob(jobId: string, operatorId: string): Promise<boolean> {
   const job = getJob(jobId);
   if (!job || job.telegram_id !== operatorId || job.status !== 'PENDING') return false;
