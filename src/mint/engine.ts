@@ -91,7 +91,7 @@ async function executeSingleWalletMint(
       // WL/presale drops as "Mint has not started yet" and drops stage/target.
       return fail(
         `OpenSea API key rejected (HTTP ${err.status}). Stages/eligibility can't be read, ` +
-        `so the mint was aborted instead of firing blind. Fix: /api set <new_key> then /api test.`
+        `so the mint was aborted instead of firing blind. Fix: npm start -- api set, then npm start -- api test.`
       );
     }
     throw err;
@@ -301,7 +301,7 @@ async function executeSingleWalletMint(
         } catch (err) {
           if (err instanceof OpenSeaAuthError) {
             return fail(
-              `OpenSea API key rejected (HTTP ${err.status}) mid-wait. Fix: /api set <new_key> then /api test.`
+              `OpenSea API key rejected (HTTP ${err.status}) mid-wait. Fix: npm start -- api set, then npm start -- api test.`
             );
           }
           throw err;
